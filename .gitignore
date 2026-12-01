@@ -9,3 +9,4 @@ web/dist/
 web/dist-mock/
 datos/
 *.apk
+*.tsbuildinfo
