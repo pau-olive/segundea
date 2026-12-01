@@ -10,6 +10,8 @@ x-app: &app
   environment:
     DATABASE_URL: postgresql://segundea:${PG_PASSWORD:-segundea}@db:5432/${PG_BASE:-segundea_demo}
     SEGUNDEA_DATOS: /datos
+    SEGUNDEA_API_HOST: 0.0.0.0     # dentro del contenedor; fuera solo se publica en 127.0.0.1
+    SEGUNDEA_API_PUERTO: "8740"     # puerto interno fijo; el de fuera es SEGUNDEA_PUERTO
   volumes: ["./datos:/datos"]
   depends_on:
     db: { condition: service_healthy }

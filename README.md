@@ -119,9 +119,12 @@ pip install -r requirements.txt
 (cd web && npm ci --include=dev && npm run build)
 
 python -m segundea demo              # migra y siembra la demo: ~550 anuncios inventados (BORRA datos)
-python -m segundea api &             # web + API en http://127.0.0.1:8740
+python -m segundea api &             # web + API en http://127.0.0.1:8740 (usuario demo / demo)
 python -m segundea tareas            # cola de botones (tasar, actualizar)
 ```
+
+Todos los comandos leen `.env` solos (python-dotenv). La API escucha en `127.0.0.1` y en el puerto
+`SEGUNDEA_PUERTO` (8740 por defecto).
 
 Sin Python ni base de datos también puedes ver la web en modo simulado: `cd web && npm ci --include=dev &&
 npm run dev:mock` (o la [demo en Pages](https://pau-olive.github.io/segundea/)).
