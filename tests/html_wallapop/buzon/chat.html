@@ -1,0 +1,38 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Buzón (prueba)</title><script src="/comun.js"></script></head>
+<body>
+<main id="bandeja">
+  <ul data-testid="inbox">
+    <li data-testid="conversation" data-unread="true" data-c="0">Toni · PS5 Digital</li>
+    <li data-testid="conversation" data-unread="false" data-c="1">Ana · Lego</li>
+    <li data-testid="conversation" data-unread="true" data-c="2">Marta · nuestro mando</li>
+  </ul>
+  <section id="conv"></section>
+</main>
+<div id="login" role="dialog" hidden><h2>Regístrate o inicia sesión</h2></div>
+<script>
+// c0/c1: chats de compra (anuncios ajenos) · c2: comprador en un anuncio NUESTRO
+const CONV = [
+  {item: "/item/ps5-prueba-1322253921", ms: [[1, "Hola! ¿Funciona todo bien?"], [0, "Sí, todo perfecto"], [0, "sin drift"]]},
+  {item: "/item/lego-prueba-1", ms: [[1, "Hola"], [0, "Hola!"], [1, "Gracias"]]},
+  {item: "/item/mi-venta-777", ms: [[0, "Hola, ¿sigue disponible?"], [0, "¿Lo dejarías en 20?"]]},
+];
+function abrir(i) {
+  const c = CONV[i];
+  history.replaceState(null, "", "/app/chat?conversationId=c" + i);
+  document.getElementById("conv").innerHTML = '<div data-testid="chat-item"><a href="' + c.item + '">anuncio</a></div>' +
+    '<div id="msgs">' + c.ms.map(([own, t]) => '<div data-testid="message" data-own="' + (own ? "true" : "false") + '">' + t + '</div>').join("") + '</div>' +
+    '<textarea placeholder="Escribe un mensaje..."></textarea><button data-testid="send-button" aria-label="Enviar">Enviar</button>';
+  document.querySelector("[data-testid=send-button]").onclick = () => {
+    const t = document.querySelector("textarea");
+    if (!t.value.trim()) return;
+    const d = document.createElement("div");
+    d.dataset.testid = "message"; d.dataset.own = "true"; d.textContent = t.value;
+    setTimeout(() => { document.getElementById("msgs").append(d); t.value = ""; }, 300);
+  };
+}
+if (!conSesion()) { document.getElementById("bandeja").hidden = true; document.getElementById("login").hidden = false; }
+document.querySelectorAll("[data-testid=conversation]").forEach(li => li.onclick = () => { abrir(+li.dataset.c); li.dataset.unread = "false"; });
+const q = new URLSearchParams(location.search).get("conversationId");
+if (q && conSesion()) abrir(+q.slice(1));
+</script>
+</body></html>

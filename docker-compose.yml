@@ -1,0 +1,58 @@
+# Segundea con Docker.
+#   Demo (por defecto, datos inventados):  docker compose up -d --build
+#   Producción (radar, motor, avisos y negociador contra Wallapop):
+#       SEGUNDEA_DEMO=0 en .env  y  docker compose --profile real up -d --build
+name: segundea-app
+x-app: &app
+  build: .
+  image: segundea-app:latest
+  env_file: .env
+  environment:
+    DATABASE_URL: postgresql://segundea:${PG_PASSWORD:-segundea}@db:5432/${PG_BASE:-segundea_demo}
+    SEGUNDEA_DATOS: /datos
+  volumes: ["./datos:/datos"]
+  depends_on:
+    db: { condition: service_healthy }
+  restart: unless-stopped
+
+services:
+  db:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: segundea
+      POSTGRES_PASSWORD: ${PG_PASSWORD:-segundea}
+      POSTGRES_DB: ${PG_BASE:-segundea_demo}
+    volumes: ["pgdata:/var/lib/postgresql/data"]
+    ports: ["127.0.0.1:${PG_PUERTO:-5442}:5432"]
+    shm_size: 256mb
+    healthcheck: { test: ["CMD-SHELL", "pg_isready -U segundea"], interval: 5s, retries: 20 }
+
+  # migra el esquema y, si SEGUNDEA_DEMO=1, siembra la demo (anuncios inventados) antes de arrancar la API
+  preparar:
+    <<: *app
+    restart: "no"
+    command: ["sh", "-c", "python -m segundea migrar && if [ \"$$SEGUNDEA_DEMO\" = 1 ]; then python -m segundea demo; fi"]
+
+  api:
+    <<: *app
+    command: ["python", "-m", "segundea", "api"]
+    ports: ["127.0.0.1:${SEGUNDEA_PUERTO:-8740}:8740"]
+    depends_on:
+      preparar: { condition: service_completed_successfully }
+    healthcheck: { test: ["CMD", "python", "-c", "import urllib.request;urllib.request.urlopen('http://127.0.0.1:8740/api/salud')"], interval: 30s, retries: 3 }
+
+  tareas:
+    <<: *app
+    command: ["python", "-m", "segundea", "tareas"]
+    depends_on:
+      preparar: { condition: service_completed_successfully }
+
+  # Procesos que hablan con Wallapop: solo con el perfil «real» (nunca en la demo)
+  radar:      { <<: *app, profiles: ["real"], command: ["python", "-m", "segundea", "radar"] }
+  motor:      { <<: *app, profiles: ["real"], command: ["python", "-m", "segundea", "motor"] }
+  avisos:     { <<: *app, profiles: ["real"], command: ["python", "-m", "segundea", "avisos"] }
+  negociador: { <<: *app, profiles: ["real"], command: ["python", "-m", "segundea", "negociador"], shm_size: 512mb }
+
+volumes:
+  pgdata:
